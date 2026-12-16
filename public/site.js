@@ -5,6 +5,7 @@
 //   4. A JSON-LD <SoftwareApplication> block per tool page (SEO).
 //   5. A "Related tools" block at the bottom of each tool page.
 //   6. Recently-used tracking (per slug, in localStorage).
+//   7. Site-wide tool search.
 
 (function () {
   // ---------------- Theme (light / dark) ----------------
@@ -102,6 +103,145 @@
   if (isToolPage) document.body.classList.add('tool-page');
   var currentSlug = isToolPage ? path.replace(/^\//, '').split('/')[0] : null;
 
+  var toolsRequest;
+  function getTools() {
+    if (!toolsRequest) {
+      toolsRequest = fetch('/api/tools').then(function (response) {
+        if (!response.ok) throw new Error('Could not load tools');
+        return response.json();
+      }).then(function (data) {
+        if (!data || !Array.isArray(data.tools)) throw new Error('Invalid tools response');
+        return data.tools;
+      }).catch(function (error) {
+        toolsRequest = null;
+        throw error;
+      });
+    }
+    return toolsRequest;
+  }
+
+  // ---------------- Site-wide tool search ----------------
+  (function injectToolSearch() {
+    var nav = document.querySelector('.topnav');
+    if (!nav) return;
+    var form = document.createElement('form');
+    form.className = 'nav-search';
+    form.action = '/';
+    form.method = 'get';
+    form.setAttribute('role', 'search');
+    form.setAttribute('aria-label', 'Search all tools');
+    form.innerHTML = '<label class="visually-hidden" for="navToolSearch">Search all tools</label>'
+      + '<input id="navToolSearch" name="q" type="search" placeholder="Search all tools" autocomplete="off"'
+      + ' role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="navSearchResults">'
+      + '<button type="submit">Search</button>'
+      + '<ul id="navSearchResults" class="nav-search-results" role="listbox" aria-label="Tool suggestions" hidden></ul>'
+      + '<span class="visually-hidden" role="status" aria-live="polite"></span>';
+    var brand = nav.querySelector('.brand');
+    if (brand) brand.insertAdjacentElement('afterend', form);
+    else nav.appendChild(form);
+
+    var input = form.querySelector('input');
+    var results = form.querySelector('ul');
+    var status = form.querySelector('[role="status"]');
+    var tools = null;
+    var active = -1;
+    var failed = false;
+
+    function close() {
+      results.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+      active = -1;
+    }
+    function render() {
+      var query = input.value.trim().toLowerCase();
+      close();
+      results.textContent = '';
+      status.textContent = '';
+      if (!query || document.activeElement !== input) return;
+      if (failed || !tools) {
+        var message = document.createElement('li');
+        message.className = 'nav-search-message';
+        message.textContent = failed ? 'Suggestions unavailable. Press Search to view all results.' : 'Loading tools...';
+        results.appendChild(message);
+        results.hidden = false;
+        status.textContent = message.textContent;
+        return;
+      }
+      var terms = query.split(/\s+/);
+      var matches = tools.filter(function (tool) {
+        var haystack = (tool.name + ' ' + tool.desc + ' ' + tool.tags.join(' ') + ' ' + tool.slug).toLowerCase();
+        return terms.every(function (term) { return haystack.indexOf(term) !== -1; });
+      }).sort(function (a, b) {
+        var aStarts = a.name.toLowerCase().indexOf(query) === 0;
+        var bStarts = b.name.toLowerCase().indexOf(query) === 0;
+        return Number(bStarts) - Number(aStarts) || a.name.localeCompare(b.name);
+      });
+      matches.slice(0, 8).forEach(function (tool, index) {
+        var item = document.createElement('li');
+        var link = document.createElement('a');
+        link.id = 'nav-search-option-' + index;
+        link.href = '/' + encodeURIComponent(tool.slug);
+        link.setAttribute('role', 'option');
+        link.setAttribute('aria-selected', 'false');
+        link.tabIndex = -1;
+        var title = document.createElement('strong');
+        title.textContent = tool.name;
+        var description = document.createElement('small');
+        description.textContent = tool.desc;
+        link.appendChild(title);
+        link.appendChild(description);
+        item.appendChild(link);
+        results.appendChild(item);
+      });
+      if (!matches.length) {
+        var empty = document.createElement('li');
+        empty.className = 'nav-search-message';
+        empty.textContent = 'No matching tools.';
+        results.appendChild(empty);
+      }
+      results.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      status.textContent = matches.length + (matches.length === 1 ? ' tool found.' : ' tools found.') +
+        (matches.length > 8 ? ' Press Search to see all results.' : '');
+    }
+    function load() {
+      if (tools) return;
+      failed = false;
+      render();
+      getTools().then(function (items) {
+        tools = items;
+        render();
+      }).catch(function () {
+        failed = true;
+        render();
+      });
+    }
+    input.addEventListener('focus', function () { load(); render(); });
+    input.addEventListener('input', function () { if (!tools && !failed) load(); render(); });
+    input.addEventListener('keydown', function (event) {
+      if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && results.hidden) render();
+      var options = results.querySelectorAll('[role="option"]');
+      if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !results.hidden && options.length) {
+        event.preventDefault();
+        active = event.key === 'ArrowDown'
+          ? (active + 1) % options.length
+          : (active < 0 ? options.length - 1 : (active - 1 + options.length) % options.length);
+        options.forEach(function (option, index) { option.setAttribute('aria-selected', String(index === active)); });
+        input.setAttribute('aria-activedescendant', options[active].id);
+        options[active].scrollIntoView({ block: 'nearest' });
+      } else if (event.key === 'Enter' && active >= 0 && !results.hidden) {
+        event.preventDefault();
+        location.href = options[active].href;
+      } else if (event.key === 'Escape' && !results.hidden) {
+        event.preventDefault();
+        close();
+      }
+    });
+    results.addEventListener('mousedown', function (event) { event.preventDefault(); });
+    input.addEventListener('blur', close);
+  })();
+
   // ---------------- Back-to-tools link (tool pages only) ----------------
   (function injectBackLink() {
     if (!isToolPage) return;
@@ -161,8 +301,7 @@
     main.appendChild(sec);
   }
   if (isToolPage && currentSlug) {
-    fetch('/api/tools').then(function (r) { return r.json(); }).then(function (data) {
-      var tools = (data && data.tools) || [];
+    getTools().then(function (tools) {
       var t = tools.find(function (x) { return x.slug === currentSlug; });
       if (!t) return;
       if (!document.querySelector('script[type="application/ld+json"][data-tool]')) {
