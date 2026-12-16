@@ -4,6 +4,14 @@
 // The homepage shows the latest HOME_NEWS_LIMIT items; older ones fold into "Older news".
 const NEWS = [
   {
+    date: '2026-12-16',
+    tag: 'New tools',
+    title: 'QR scanner and background remover',
+    body: 'Scan QR codes from a camera or image, and turn solid image backgrounds into transparent PNGs. Both tools process everything locally in your browser.',
+    link: '/qr-scanner',
+    linkText: 'Try the QR scanner'
+  },
+  {
     date: '2026-11-23',
     tag: 'New tools',
     title: 'Six new everyday tools',

@@ -136,9 +136,7 @@
       + '<button type="submit">Search</button>'
       + '<ul id="navSearchResults" class="nav-search-results" role="listbox" aria-label="Tool suggestions" hidden></ul>'
       + '<span class="visually-hidden" role="status" aria-live="polite"></span>';
-    var brand = nav.querySelector('.brand');
-    if (brand) brand.insertAdjacentElement('afterend', form);
-    else nav.appendChild(form);
+    nav.appendChild(form);
 
     var input = form.querySelector('input');
     var results = form.querySelector('ul');

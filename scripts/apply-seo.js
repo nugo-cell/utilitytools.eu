@@ -180,15 +180,37 @@ const SEO = {
       ['Passphrase mode?', 'Yes, word-based option.']
     ]
   },
-  qr: {
+    qr: {
     file: 'tools/qr.html',
     title: 'QR Code Generator — Free, Custom & Downloadable',
     desc:  'Create QR codes for URLs, text, Wi-Fi and more. Customize colors and download as PNG/SVG. Free.',
     kw:    'qr code generator, free qr code, custom qr code, qr maker, wifi qr code, vcard qr',
     name:  'QR Code Generator',
     faq: [['Do they expire?', "No — static QR codes don't expire."]]
-  },
-  color: {
+    },
+    'qr-scanner': {
+    file: 'tools/qr-scanner.html',
+    title: 'QR Code Scanner — Camera & Image, Private & Free',
+    desc:  'Scan QR codes with your camera or from an uploaded image. Private, browser-only decoding with no uploads or signup.',
+    kw:    'qr code scanner, scan qr code, qr scanner camera, read qr code from image, online qr reader',
+    name:  'QR Code Scanner',
+    faq: [
+      ['Are images uploaded?', 'No. Camera frames and uploaded images are decoded locally in your browser.'],
+      ['Do I need to install an app?', 'No. Use a modern browser with camera permission, or upload an image.']
+    ]
+    },
+    'bg-remover': {
+    file: 'tools/bg-remover.html',
+    title: 'Background Remover — Transparent PNG, No Upload',
+    desc:  'Remove solid or near-uniform image backgrounds in your browser and download a transparent PNG. Private, free, no upload.',
+    kw:    'background remover, remove image background, transparent png, remove white background, image background eraser',
+    name:  'Background Remover',
+    faq: [
+      ['Does the image leave my device?', 'No. All color detection and PNG processing run locally in your browser.'],
+      ['Which images work best?', 'Images with a solid or near-uniform background and a contrasting subject give the best results.']
+    ]
+    },
+    color: {
     file: 'tools/color.html',
     title: 'Color Converter — HEX, RGB, HSL, OKLCH',
     desc:  'Convert colors between HEX, RGB, HSL, HSV and OKLCH. Free, in-browser.',
@@ -913,6 +935,7 @@ function buildJsonLd(slug, e) {
 
 const BEGIN = '<!-- SEO:BEGIN (managed by scripts/apply-seo.js) -->';
 const END   = '<!-- SEO:END -->';
+const escapeRegex = value => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function buildBlock(slug, e) {
   const url = `${SITE}/${slug}`;
@@ -966,7 +989,7 @@ function processFile(slug, e) {
   let head = headMatch[1];
 
   // Remove any previous managed block.
-  head = head.replace(new RegExp(`\\s*${BEGIN}[\\s\\S]*?${END}`), '');
+  head = head.replace(new RegExp(`\\s*${escapeRegex(BEGIN)}[\\s\\S]*?${escapeRegex(END)}`, 'g'), '');
   // Strip legacy individual tags.
   for (const re of STRIP_PATTERNS) head = head.replace(re, '');
 
@@ -985,4 +1008,3 @@ for (const [slug, e] of Object.entries(SEO)) {
   if (r) ok++; else skipped++;
 }
 console.log(`[apply-seo] updated=${ok} skipped=${skipped} total=${Object.keys(SEO).length}`);
-

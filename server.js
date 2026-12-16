@@ -136,6 +136,7 @@ const TOOLS = [
   { slug: 'lorem',     name: 'Lorem Ipsum',             file: 'tools/lorem.html',          icon: 'Lp',   tags: ['text','writing','generator'], desc: 'Generate placeholder text for designs and mockups.' },
   { slug: 'password',  name: 'Password Generator',      file: 'tools/password.html',       icon: '***',  tags: ['security','generator'],       desc: 'Generate strong random passwords.' },
   { slug: 'qr',        name: 'QR Code Generator',       file: 'tools/qr.html',             icon: 'QR',   tags: ['generator','utility'],        desc: 'Generate a QR code from text or URL.' },
+  { slug: 'qr-scanner', name: 'QR Code Scanner',        file: 'tools/qr-scanner.html',     icon: '📷',   tags: ['utility','privacy'],          desc: 'Scan QR codes from a live camera or uploaded image. Decoded locally, with no upload.' },
   { slug: 'color',     name: 'Color Converter',         file: 'tools/color.html',          icon: 'RGB',  tags: ['design','developer'],         desc: 'Convert between HEX, RGB, and HSL.' },
   { slug: 'budget',    name: 'Budget Calculator',       file: 'tools/budget.html',         icon: '$',    tags: ['money','home','printable'],   desc: 'Track income and expenses. Print a clean report.' },
   { slug: 'mathtable', name: 'Multiplication Table',    file: 'tools/mathtable.html',      icon: 'x',    tags: ['kids','printable','math'],    desc: 'Printable multiplication tables for practice.' },
@@ -209,6 +210,7 @@ const TOOLS = [
 
   // -------- Image Toolkit (browser-only, no upload) --------
   { slug: 'img-compress',     name: 'Image Compressor',         file: 'tools/img-compress.html',     icon: 'Cmp', tags: ['image','design'],            desc: 'Compress JPG, PNG, WebP with a quality slider. See size before/after.' },
+  { slug: 'bg-remover',       name: 'Background Remover',       file: 'tools/bg-remover.html',       icon: '✂',   tags: ['image','design','privacy'],   desc: 'Remove solid or near-uniform image backgrounds and download a transparent PNG. Browser-only.' },
   { slug: 'img-convert',      name: 'Image Converter',          file: 'tools/img-convert.html',      icon: 'Cvt', tags: ['image','converter'],         desc: 'Convert images between JPG, PNG, WebP and AVIF (where supported).' },
   { slug: 'img-to-svg',       name: 'Image to SVG',             file: 'tools/img-to-svg.html',       icon: 'SVG', tags: ['image','converter','design'],desc: 'Trace any raster image (PNG, JPG, WebP, GIF, BMP…) into vector SVG paths, or embed it inside an SVG wrapper.' },
   { slug: 'svg-to-img',       name: 'SVG to Image',             file: 'tools/svg-to-img.html',       icon: '→IMG',tags: ['image','converter','design'],desc: 'Rasterize any SVG to PNG, JPG, WebP or AVIF. Choose width, scale, quality and background.' },
@@ -1203,4 +1205,3 @@ httpServer.on('upgrade', (req, sock, head) => {
 });
 
 httpServer.listen(PORT, () => console.log(`\n  Utility Tools -> ${SITE_URL}\n`));
-

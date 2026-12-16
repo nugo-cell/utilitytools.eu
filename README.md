@@ -2,7 +2,7 @@
 
 A Node.js + Express project that serves a suite of free, privacy-friendly web-based utilities. All tools run entirely in your browser — the server just hosts static files and a tiny JSON API.
 
-## Included tools (120 and growing)
+## Included tools (122 and growing)
 
 ### Developer
 | Route | Tool |
@@ -36,12 +36,14 @@ A Node.js + Express project that serves a suite of free, privacy-friendly web-ba
 |-------|------|
 | `/password` | Password generator |
 | `/qr` | QR code generator |
+| `/qr-scanner` | QR code scanner — live camera or uploaded image, decoded locally |
 
 ### Design
 | Route | Tool |
 |-------|------|
 | `/color` | HEX / RGB / HSL converter |
 | `/gradient` | CSS linear & radial gradient builder |
+| `/bg-remover` | Background remover — color-aware edge removal to transparent PNG |
 
 ### Home & family
 | Route | Tool |
@@ -150,7 +152,7 @@ utility-tools/
     │   ├── about.html, disclaimer.html, privacy.html, terms.html
     │   ├── blog.html, 404.html
     │   └── blog/             # 7 articles
-    └── tools/                # 120 tool pages, one HTML file each
+    └── tools/                # 122 tool pages, one HTML file each
 ```
 
 ## Adding a new tool
@@ -178,6 +180,7 @@ Add an entry at the top of the `NEWS` array in `news.js` (`date`, `title`, `body
 - All computation is client-side. Server never sees your values.
 - A few tools use external CDNs (loaded once, no data uploaded):
   - QR Code Generator → `qrcode.js` from cdnjs
+  - QR Code Scanner → `jsQR` from jsDelivr (camera frames and images stay local)
   - DOCX to PDF → `mammoth.js` from cdnjs
   - Markdown Preview → `marked.js` from cdnjs (with built-in fallback)
 - The Spelling Practice tool uses the browser's built-in `speechSynthesis` API — no network required.

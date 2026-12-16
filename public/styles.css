@@ -190,6 +190,7 @@ a:hover { text-decoration: underline; }
   flex: 1 1 260px;
   max-width: 420px;
   min-width: 0;
+  margin-left: auto;
 }
 .nav-search input[type="search"] {
   width: 100%;
@@ -248,7 +249,7 @@ a:hover { text-decoration: underline; }
 .nav-search-message { padding: 8px 10px; color: var(--muted); font-size: 14px; }
 @media (max-width: 720px) {
   .topnav { gap: 8px 12px; padding: 8px 16px; }
-  .nav-search { order: 2; flex-basis: 100%; max-width: none; }
+  .nav-search { order: 2; flex-basis: 100%; max-width: none; margin-left: 0; }
 }
 
 /* Footer */
