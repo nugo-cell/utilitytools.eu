@@ -134,6 +134,8 @@ a:hover { text-decoration: underline; }
   position: sticky;
   top: 0;
   z-index: 40;
+  width: min(1280px, 100%);
+  margin-inline: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1102,7 +1104,7 @@ article.prose code { background: var(--panel-2); padding: 2px 6px; border-radius
 
 /* ---------------- Full-width layout for individual tool pages ---------------- */
 body.tool-page .container {
-  max-width: none;
+  max-width: 1280px;
   padding-left: 36px;
   padding-right: 36px;
 }
@@ -1259,3 +1261,39 @@ input[type=color] { width: 48px; height: 36px; padding: 2px; border-radius: 6px;
 .contact-form button { justify-self: start; padding: 12px 22px; }
 .contact-success { color: var(--success); margin-top: 10px; font-weight: 600; }
 .contact-error   { color: var(--danger);  margin-top: 10px; font-weight: 600; }
+
+.banner-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel-2) 72%, transparent);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-align: center;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.banner-slot-top {
+  width: min(1208px, calc(100% - 48px));
+  min-height: 52px;
+  margin: 18px auto 0;
+}
+.banner-slot-side {
+  position: fixed;
+  top: 150px;
+  z-index: 10;
+  width: 132px;
+  height: 440px;
+}
+.banner-slot-left { left: calc(50% - 640px - 148px); }
+.banner-slot-right { right: calc(50% - 640px - 148px); }
+@media (max-width: 1639px) {
+  .banner-slot-side { display: none; }
+}
+@media (max-width: 700px) {
+  .banner-slot-top { width: calc(100% - 32px); min-height: 42px; margin-top: 12px; }
+}

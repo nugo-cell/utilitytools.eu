@@ -94,6 +94,27 @@
     });
   })();
 
+  // ---------------- Future banner placements ----------------
+  (function injectBannerSlots() {
+    if (document.querySelector('.banner-slot-top')) return;
+    var main = document.querySelector('main');
+    if (!main) return;
+
+    var top = document.createElement('aside');
+    top.className = 'banner-slot banner-slot-top';
+    top.setAttribute('aria-label', 'Top banner placeholder');
+    top.innerHTML = '<span>Banner space</span>';
+    main.parentNode.insertBefore(top, main);
+
+    ['left', 'right'].forEach(function (side) {
+      var rail = document.createElement('aside');
+      rail.className = 'banner-slot banner-slot-side banner-slot-' + side;
+      rail.setAttribute('aria-label', side + ' side banner placeholder');
+      rail.innerHTML = '<span>Banner<br>space</span>';
+      document.body.appendChild(rail);
+    });
+  })();
+
   // ---------------- Page classification ----------------
   var path = (location.pathname || '/').toLowerCase().replace(/\/$/, '');
   var contentPaths = ['/about', '/privacy', '/terms', '/disclaimer', '/contact'];

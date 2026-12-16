@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .bg-layout { display:grid; grid-template-columns:minmax(240px,320px) minmax(0,1fr); gap:16px; align-items:start; }
+    .bg-controls > * + * { margin-top:14px; }
+    .bg-color { display:flex; align-items:center; gap:9px; min-height:34px; }
+    .bg-swatch { width:30px; height:30px; border:2px solid var(--border-strong); border-radius:8px; background:transparent; box-shadow:inset 0 0 0 1px rgba(255,255,255,.18); }
+    .bg-preview-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .bg-stage { position:relative; overflow:hidden; min-height:260px; border:1px solid var(--border-strong); border-radius:12px; background-color:var(--img-stage-bg); background-image:linear-gradient(45deg,var(--img-stage-tile) 25%,transparent 25%),linear-gradient(-45deg,var(--img-stage-tile) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,var(--img-stage-tile) 75%),linear-gradient(-45deg,transparent 75%,var(--img-stage-tile) 75%); background-size:20px 20px; background-position:0 0,0 10px,10px -10px,-10px 0; display:grid; place-items:center; }
+    .bg-stage canvas { display:block; max-width:100%; max-height:520px; width:auto; height:auto; }
+    #sourceCanvas { cursor:crosshair; }
+    .bg-stage-note { margin-top:7px; color:var(--muted); font-size:13px; }
+    .bg-inline { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+    .bg-check { display:flex; align-items:center; gap:8px; color:var(--text); }
+    .bg-check input { width:auto; }
+    .bg-help { padding:10px 12px; border:1px solid var(--border); border-radius:10px; color:var(--muted); font-size:13px; line-height:1.55; background:var(--panel-2); }
+    @media (max-width:900px) { .bg-layout { grid-template-columns:1fr; } }
+    @media (max-width:700px) { .bg-preview-grid { grid-template-columns:1fr; } }
+  </style>
+  <!-- SEO:BEGIN (managed by scripts/apply-seo.js) -->
+  <title>Background Remover — Transparent PNG, No Upload</title>
+  <meta name="description" content="Remove solid or near-uniform image backgrounds in your browser and download a transparent PNG. Private, free, no upload.">
+  <meta name="keywords" content="background remover, remove image background, transparent png, remove white background, image background eraser">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://utilitytools.eu/bg-remover">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="UtilityTools.eu">
+  <meta property="og:title" content="Background Remover — Transparent PNG, No Upload">
+  <meta property="og:description" content="Remove solid or near-uniform image backgrounds in your browser and download a transparent PNG. Private, free, no upload.">
+  <meta property="og:url" content="https://utilitytools.eu/bg-remover">
+  <meta property="og:image" content="https://utilitytools.eu/og-image.svg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Background Remover — Transparent PNG, No Upload">
+  <meta name="twitter:description" content="Remove solid or near-uniform image backgrounds in your browser and download a transparent PNG. Private, free, no upload.">
+  <meta name="twitter:image" content="https://utilitytools.eu/og-image.svg">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Background Remover",
+  "description": "Remove solid or near-uniform image backgrounds in your browser and download a transparent PNG. Private, free, no upload.",
+  "url": "https://utilitytools.eu/bg-remover",
+  "applicationCategory": "UtilityApplication",
+  "operatingSystem": "Any (Web)",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "UtilityTools.eu",
+    "url": "https://utilitytools.eu"
+  }
+}</script>
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Does the image leave my device?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. All color detection and PNG processing run locally in your browser."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which images work best?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Images with a solid or near-uniform background and a contrasting subject give the best results."
+      }
+    }
+  ]
+}</script>
+  <!-- SEO:END -->
+</head>
+<body>
+  <header class="topnav">
+    <a href="/" class="brand">Utility<span>Tools</span></a>
+    <nav><a href="/">Tools</a><a href="/blog">Blog</a><a href="/about">About</a></nav>
+  </header>
+
+  <main class="container">
+    <div class="tool-header">
+      <h1>Background Remover</h1>
+      <p>Remove a solid or near-uniform background and export a transparent PNG. Your image never leaves your device.</p>
+    </div>
+
+    <section class="panel">
+      <label class="img-drop" id="dropZone">
+        <input type="file" id="fileInput" accept="image/*">
+        <span><b>Choose or drop</b> an image — best results come from plain, contrasting backgrounds.</span>
+      </label>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+    </section>
+
+    <div id="workspace" hidden>
+      <div class="bg-layout">
+        <section class="panel bg-controls">
+          <div>
+            <label for="tolerance">Color tolerance <span id="toleranceValue" class="muted">42</span></label>
+            <input type="range" id="tolerance" min="5" max="150" value="42">
+          </div>
+          <div>
+            <label for="feather">Edge feather <span id="featherValue" class="muted">16</span></label>
+            <input type="range" id="feather" min="0" max="60" value="16">
+          </div>
+          <div>
+            <label class="bg-check"><input type="checkbox" id="connected" checked> Only remove areas connected to the image edge</label>
+          </div>
+          <div>
+            <div class="muted" style="font-size:13px;margin-bottom:6px">Background color</div>
+            <div class="bg-color">
+              <span class="bg-swatch" id="colorSwatch" aria-hidden="true"></span>
+              <span id="colorLabel">Auto-detected from edges</span>
+            </div>
+            <button type="button" class="secondary" id="resetColor" disabled style="margin-top:9px">Use auto-detected color</button>
+          </div>
+          <div class="bg-inline">
+            <button type="button" id="removeBtn">Remove background</button>
+            <button type="button" class="secondary" id="downloadBtn" disabled>Download PNG</button>
+          </div>
+          <div class="bg-help">For uneven lighting or a background with several colors, click the background in the original preview to sample it, then run the remover again.</div>
+        </section>
+
+        <section class="panel" style="margin:0">
+          <div class="bg-preview-grid">
+            <div>
+              <label>Original — click to sample a color</label>
+              <div class="bg-stage"><canvas id="sourceCanvas" aria-label="Original image preview"></canvas></div>
+              <div class="bg-stage-note" id="imageInfo"></div>
+            </div>
+            <div>
+              <label>Transparent result</label>
+              <div class="bg-stage"><canvas id="resultCanvas" aria-label="Background removed preview"></canvas></div>
+              <div class="bg-stage-note" id="resultInfo">Run the remover to create a preview.</div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const dropZone = document.getElementById('dropZone');
+    const workspace = document.getElementById('workspace');
+    const statusNode = document.getElementById('status');
+    const sourceCanvas = document.getElementById('sourceCanvas');
+    const resultCanvas = document.getElementById('resultCanvas');
+    const sourceCtx = sourceCanvas.getContext('2d', { willReadFrequently: true });
+    const resultCtx = resultCanvas.getContext('2d');
+    const tolerance = document.getElementById('tolerance');
+    const feather = document.getElementById('feather');
+    const toleranceValue = document.getElementById('toleranceValue');
+    const featherValue = document.getElementById('featherValue');
+    const connected = document.getElementById('connected');
+    const colorSwatch = document.getElementById('colorSwatch');
+    const colorLabel = document.getElementById('colorLabel');
+    const resetColor = document.getElementById('resetColor');
+    const removeBtn = document.getElementById('removeBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const imageInfo = document.getElementById('imageInfo');
+    const resultInfo = document.getElementById('resultInfo');
+    let original = null;
+    let originalFile = null;
+    let sampledColor = null;
+    let resultBlob = null;
+    const MAX_PIXELS = 12_000_000;
+
+    function setStatus(message, ok) {
+      statusNode.textContent = message;
+      statusNode.className = 'status ' + (ok ? 'ok' : (message ? 'err' : ''));
+    }
+
+    tolerance.addEventListener('input', () => { toleranceValue.textContent = tolerance.value; });
+    feather.addEventListener('input', () => { featherValue.textContent = feather.value; });
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / 1048576).toFixed(2) + ' MB';
+    }
+
+    function updateColor(color) {
+      sampledColor = color;
+      if (!color) {
+        colorSwatch.style.background = 'transparent';
+        colorLabel.textContent = 'Auto-detected from edges';
+        resetColor.disabled = true;
+        return;
+      }
+      const hex = '#' + color.map(value => value.toString(16).padStart(2, '0')).join('');
+      colorSwatch.style.background = hex;
+      colorLabel.textContent = hex.toUpperCase();
+      resetColor.disabled = false;
+    }
+
+    function loadImage(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        setStatus('Please choose an image file.', false);
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = () => {
+        const fullPixels = image.naturalWidth * image.naturalHeight;
+        const scale = Math.min(1, Math.sqrt(MAX_PIXELS / fullPixels));
+        const width = Math.max(1, Math.round(image.naturalWidth * scale));
+        const height = Math.max(1, Math.round(image.naturalHeight * scale));
+        sourceCanvas.width = resultCanvas.width = width;
+        sourceCanvas.height = resultCanvas.height = height;
+        sourceCtx.clearRect(0, 0, width, height);
+        sourceCtx.drawImage(image, 0, 0, width, height);
+        original = sourceCtx.getImageData(0, 0, width, height);
+        originalFile = file;
+        resultCtx.clearRect(0, 0, width, height);
+        resultBlob = null;
+        downloadBtn.disabled = true;
+        updateColor(null);
+        workspace.hidden = false;
+        imageInfo.textContent = file.name + ' · ' + image.naturalWidth + '×' + image.naturalHeight + (scale < 1 ? ' · processed at ' + width + '×' + height : '') + ' · ' + formatSize(file.size);
+        resultInfo.textContent = 'Run the remover to create a preview.';
+        setStatus(scale < 1 ? 'Image loaded. Very large images are resized to 12 megapixels for reliable browser processing.' : 'Image loaded. Click a background color or use automatic edge detection.', true);
+        URL.revokeObjectURL(url);
+        fileInput.value = '';
+      };
+      image.onerror = () => {
+        URL.revokeObjectURL(url);
+        setStatus('The image could not be opened.', false);
+      };
+      image.src = url;
+    }
+
+    function edgePalette(data, width, height) {
+      const bins = new Map();
+      function add(index) {
+        const i = index * 4;
+        if (data[i + 3] === 0) return;
+        const key = [Math.round(data[i] / 32), Math.round(data[i + 1] / 32), Math.round(data[i + 2] / 32)].join(',');
+        const old = bins.get(key) || [0, 0, 0, 0];
+        old[0] += data[i]; old[1] += data[i + 1]; old[2] += data[i + 2]; old[3]++;
+        bins.set(key, old);
+      }
+      const stepX = Math.max(1, Math.floor(width / 240));
+      const stepY = Math.max(1, Math.floor(height / 240));
+      for (let x = 0; x < width; x += stepX) { add(x); add((height - 1) * width + x); }
+      for (let y = 0; y < height; y += stepY) { add(y * width); add(y * width + width - 1); }
+      return Array.from(bins.values())
+        .sort((a, b) => b[3] - a[3])
+        .slice(0, 6)
+        .map(bin => [Math.round(bin[0] / bin[3]), Math.round(bin[1] / bin[3]), Math.round(bin[2] / bin[3])]);
+    }
+
+    function colorDistance(data, index, color) {
+      const dr = data[index] - color[0];
+      const dg = data[index + 1] - color[1];
+      const db = data[index + 2] - color[2];
+      return Math.sqrt(dr * dr * 0.3 + dg * dg * 0.59 + db * db * 0.11);
+    }
+
+    function nearestDistance(data, index, colors) {
+      let best = Infinity;
+      for (const color of colors) best = Math.min(best, colorDistance(data, index, color));
+      return best;
+    }
+
+    function removeBackground() {
+      if (!original) return;
+      removeBtn.disabled = true;
+      setStatus('Removing the background…', true);
+      resultInfo.textContent = 'Processing…';
+      requestAnimationFrame(() => {
+        const data = new Uint8ClampedArray(original.data);
+        const width = original.width;
+        const height = original.height;
+        const total = width * height;
+        const colors = sampledColor ? [sampledColor] : edgePalette(data, width, height);
+        const limit = Number(tolerance.value);
+        const featherAmount = Number(feather.value);
+        const cutoff = limit + featherAmount;
+        const visited = new Uint8Array(total);
+        let removed = 0;
+
+        function strength(pixel) {
+          const index = pixel * 4;
+          if (data[index + 3] === 0) return 1;
+          const distance = nearestDistance(data, index, colors);
+          if (distance > cutoff) return 0;
+          return distance <= limit || featherAmount === 0 ? 1 : 1 - (distance - limit) / featherAmount;
+        }
+
+        function process(pixel) {
+          if (visited[pixel]) return;
+          visited[pixel] = 1;
+          const amount = strength(pixel);
+          if (amount > 0) {
+            const i = pixel * 4;
+            data[i + 3] = Math.round(data[i + 3] * (1 - amount));
+            removed += amount;
+          }
+        }
+
+        if (connected.checked) {
+          const queue = new Int32Array(total);
+          let head = 0, tail = 0;
+          function enqueue(pixel) {
+            if (pixel < 0 || pixel >= total || visited[pixel] || strength(pixel) <= 0) return;
+            visited[pixel] = 1;
+            queue[tail++] = pixel;
+          }
+          for (let x = 0; x < width; x++) { enqueue(x); enqueue((height - 1) * width + x); }
+          for (let y = 0; y < height; y++) { enqueue(y * width); enqueue(y * width + width - 1); }
+          while (head < tail) {
+            const pixel = queue[head++];
+            const amount = strength(pixel);
+            const i = pixel * 4;
+            data[i + 3] = Math.round(data[i + 3] * (1 - amount));
+            removed += amount;
+            const x = pixel % width;
+            if (x > 0) enqueue(pixel - 1);
+            if (x < width - 1) enqueue(pixel + 1);
+            if (pixel >= width) enqueue(pixel - width);
+            if (pixel < total - width) enqueue(pixel + width);
+          }
+        } else {
+          for (let pixel = 0; pixel < total; pixel++) process(pixel);
+        }
+
+        const output = new ImageData(data, width, height);
+        resultCtx.clearRect(0, 0, width, height);
+        resultCtx.putImageData(output, 0, 0);
+        resultCanvas.toBlob(blob => {
+          resultBlob = blob;
+          downloadBtn.disabled = !blob;
+          removeBtn.disabled = false;
+          const percent = Math.min(100, Math.round(removed / total * 100));
+          resultInfo.textContent = percent + '% of pixels removed or softened · ' + (blob ? formatSize(blob.size) : 'PNG unavailable');
+          setStatus(percent > 0 ? 'Background removed. Increase tolerance if a border remains, or lower it if part of the subject disappeared.' : 'No matching edge color was removed. Click the background in the original preview or increase tolerance.', percent > 0);
+        }, 'image/png');
+      });
+    }
+
+    sourceCanvas.addEventListener('click', event => {
+      if (!original) return;
+      const rect = sourceCanvas.getBoundingClientRect();
+      const x = Math.max(0, Math.min(original.width - 1, Math.floor((event.clientX - rect.left) * original.width / rect.width)));
+      const y = Math.max(0, Math.min(original.height - 1, Math.floor((event.clientY - rect.top) * original.height / rect.height)));
+      const index = (y * original.width + x) * 4;
+      updateColor(Array.from(original.data.slice(index, index + 3)));
+      setStatus('Background color sampled. Click “Remove background” to apply it.', true);
+    });
+
+    resetColor.addEventListener('click', () => {
+      updateColor(null);
+      setStatus('Automatic edge-color detection restored.', true);
+    });
+    removeBtn.addEventListener('click', removeBackground);
+    downloadBtn.addEventListener('click', () => {
+      if (!resultBlob || !originalFile) return;
+      const url = URL.createObjectURL(resultBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = (originalFile.name.replace(/\.[^.]+$/, '') || 'image') + '-transparent.png';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    fileInput.addEventListener('change', event => loadImage(event.target.files[0]));
+    ['dragover', 'dragleave', 'drop'].forEach(name => dropZone.addEventListener(name, event => {
+      event.preventDefault();
+      dropZone.classList.toggle('drag', name === 'dragover');
+    }));
+    dropZone.addEventListener('drop', event => loadImage(event.dataTransfer.files[0]));
+  </script>
+  <script src="/site.js"></script>
+</body>
+</html>
+
